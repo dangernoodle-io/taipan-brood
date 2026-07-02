@@ -5,7 +5,7 @@
 #include "bb_mdns.h"
 #include "bb_nv.h"
 #include "bb_ota_validator.h"
-#include "bb_registry.h"
+#include "bb_init.h"
 #include "brood.h"
 
 static const char *TAG = "brood_app";
@@ -16,7 +16,7 @@ void app_main(void)
 
     // EARLY tier: bb_nv (NVS config layer) + bb_wifi STA autoinit from
     // stored creds (bb_cfg/wifi_ssid, bb_cfg/wifi_pass).
-    ESP_ERROR_CHECK(bb_registry_init_early());
+    ESP_ERROR_CHECK(bb_init_init_early());
 
     // Explicit mDNS identity (CONFIG_BB_MDNS_AUTOREGISTER=n — bb_mdns's
     // default identity is "bsp-device-<mac>" / "_bsp", it does NOT read the
@@ -35,7 +35,7 @@ void app_main(void)
 
     // Regular tier: starts httpd and registers routes (OTA push, OTA
     // mark-valid, wifi, mdns, ...).
-    ESP_ERROR_CHECK(bb_registry_init());
+    ESP_ERROR_CHECK(bb_init_init());
 
     // Confirm this image booted OK; cancels the bootloader rollback timer.
     bb_err_t ota_rc = bb_ota_mark_valid("boot ok");
