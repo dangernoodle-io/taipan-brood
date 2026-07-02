@@ -2,6 +2,8 @@
 
 #include "bb_display.h"
 #include "bb_log.h"
+#include "bb_mdns.h"
+#include "bb_nv.h"
 #include "bb_ota_validator.h"
 #include "bb_registry.h"
 #include "brood.h"
@@ -15,6 +17,19 @@ void app_main(void)
     // EARLY tier: bb_nv (NVS config layer) + bb_wifi STA autoinit from
     // stored creds (bb_cfg/wifi_ssid, bb_cfg/wifi_pass).
     ESP_ERROR_CHECK(bb_registry_init_early());
+
+    // Explicit mDNS identity (CONFIG_BB_MDNS_AUTOREGISTER=n — bb_mdns's
+    // default identity is "bsp-device-<mac>" / "_bsp", it does NOT read the
+    // NVS hostname). Own "_brood" service type keeps brood out of
+    // TaipanMiner's "_taipanminer" knot namespace; no browse call here,
+    // browsing for peers is knot's job, not brood's.
+    {
+        const char *hostname = bb_nv_config_hostname();
+        bb_mdns_set_hostname((hostname && hostname[0]) ? hostname : "brood");
+        bb_mdns_set_service_type("_brood");
+        bb_mdns_set_instance_name("brood");
+        bb_mdns_init();
+    }
 
     ESP_ERROR_CHECK(bb_display_init());
 

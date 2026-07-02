@@ -12,6 +12,11 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_ota_coredump.csv"
 # bb_ota_validator requires app rollback support (PENDING_VERIFY / mark-valid).
 CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
 
+# mDNS is explicitly configured in main.c (hostname from NVS, "_brood" service
+# type) rather than left on bb_mdns's default "bsp-device-<mac>" / "_bsp"
+# identity — keeps brood out of TaipanMiner's "_taipanminer" knot namespace.
+CONFIG_BB_MDNS_AUTOREGISTER=n
+
 # Coredump — captured to flash (coredump partition above), decodable via
 # `pogopin decode_backtrace` / espcoredump.
 CONFIG_ESP_COREDUMP_ENABLE=y
