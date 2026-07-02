@@ -28,6 +28,12 @@ CONFIG_ESP_COREDUMP_LOGS=y
 CONFIG_ESP_COREDUMP_MAX_TASKS_NUM=64
 CONFIG_ESP_COREDUMP_CAPTURE_DRAM=y
 
+# bb_diag decodes the coredump on next boot and surfaces the task name,
+# exception PC, and backtrace via GET /api/diag/panic. Requires the
+# CONFIG_ESP_COREDUMP_* keys above plus the "coredump" partition entry
+# already present in partitions_ota_coredump.csv.
+CONFIG_BB_DIAG_PANIC_COREDUMP=y
+
 # OTA strategy: push-only this round (no pull/boot-mode manifest polling).
 # bb_ota_push and bb_ota_validator autoregister regardless of this choice.
 CONFIG_BB_OTA_STRATEGY_NONE=y
