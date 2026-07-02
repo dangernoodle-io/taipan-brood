@@ -21,8 +21,11 @@ void app_main(void)
     // Explicit mDNS identity (CONFIG_BB_MDNS_AUTOREGISTER=n — bb_mdns's
     // default identity is "bsp-device-<mac>" / "_bsp", it does NOT read the
     // NVS hostname). Own "_brood" service type keeps brood out of
-    // TaipanMiner's "_taipanminer" knot namespace; no browse call here,
-    // browsing for peers is knot's job, not brood's.
+    // TaipanMiner's "_taipanminer" knot namespace: brood advertises "_brood"
+    // and separately *browses* "_taipanminer" (brood_service_start, below)
+    // to build its fleet roster — since brood never advertises under
+    // "_taipanminer" it never sees itself in that roster, and knot on TM
+    // devices never sees brood.
     {
         const char *hostname = bb_nv_config_hostname();
         bb_mdns_set_hostname((hostname && hostname[0]) ? hostname : "brood");

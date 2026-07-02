@@ -25,6 +25,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include "bb_core.h"
+#include "bb_mdns.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -71,6 +72,57 @@ void brood_fleet_snapshot(brood_fleet_snapshot_t *out);
 // True if the fleet has never received a frame, or the last frame is older
 // than BROOD_STALE_MS.
 bool brood_fleet_is_stale(void);
+
+// ---------------------------------------------------------------------------
+// Fleet roster — mDNS-discovered TaipanMiner peers ("_taipanminer._tcp")
+// ---------------------------------------------------------------------------
+//
+// Adapted from TaipanMiner's knot component (TaipanMiner/components/knot —
+// TM-local, not linked here): same peer-table shape and TXT-parse convention
+// (worker/board/version/state TXT keys), narrowed to the fields the roster
+// UI needs. brood browses TaipanMiner's service type but advertises its own
+// "_brood" identity (see app/main/main.c), so it never appears in its own
+// roster and stays invisible to knot on TM devices.
+
+#define BROOD_ROSTER_CAP       32
+#define BROOD_PEER_BOARD_MAX   24
+#define BROOD_PEER_VERSION_MAX 24
+#define BROOD_PEER_STATE_MAX   16
+
+typedef struct {
+    bb_mdns_identity_t id;       // instance_name, hostname, ip4, port
+    char     board[BROOD_PEER_BOARD_MAX];
+    char     version[BROOD_PEER_VERSION_MAX];
+    char     state[BROOD_PEER_STATE_MAX];
+    uint64_t last_seen_ms;       // bb_clock_now_ms64() at last update
+} brood_peer_t;
+
+// Pure table operations (host-testable, no ESP wiring) — mirrors
+// TaipanMiner's knot_table_* shape, narrowed to brood_peer_t's fields.
+
+// Insert/update a peer by instance_name. Returns slot index, or -1 if the
+// table is full and instance_name isn't already present.
+int brood_roster_upsert(brood_peer_t *table, size_t cap, const brood_peer_t *peer);
+
+// Remove a peer by instance_name. Returns slot index removed, or -1 if not found.
+int brood_roster_remove(brood_peer_t *table, size_t cap, const char *instance_name);
+
+// Copy non-empty entries from table into out. Returns count copied.
+size_t brood_roster_snapshot_table(const brood_peer_t *table, size_t cap,
+                                   brood_peer_t *out, size_t out_cap);
+
+// Populate board/version/state from TXT records. Unknown keys are ignored.
+void brood_roster_apply_txt(brood_peer_t *peer, const bb_mdns_txt_t *txt, size_t txt_count);
+
+// Snapshot the live roster (mutex-protected). Safe to call from any task,
+// including concurrently with the mDNS discover/removed callbacks.
+size_t brood_roster_snapshot(brood_peer_t *out, size_t cap);
+
+// True if the roster changed (peer added/removed/updated) since the last
+// call to this function, which atomically clears the flag. Consumed by
+// brood_service_task to decide whether to redraw — the mDNS callback
+// context marks dirty but must never do blit/render work itself.
+bool brood_roster_take_dirty(void);
 
 // ---------------------------------------------------------------------------
 // Ingest seam
