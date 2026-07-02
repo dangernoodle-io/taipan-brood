@@ -33,6 +33,11 @@ void app_main(void)
 
     ESP_ERROR_CHECK(bb_display_init());
 
+    bb_err_t rot_rc = bb_display_set_rotation(180);
+    if (rot_rc != BB_OK) {
+        bb_log_w(TAG, "bb_display_set_rotation failed: %d", (int)rot_rc);
+    }
+
     // Regular tier: starts httpd and registers routes (OTA push, OTA
     // mark-valid, wifi, mdns, ...).
     ESP_ERROR_CHECK(bb_init_init());
