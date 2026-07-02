@@ -24,11 +24,6 @@ bb_err_t brood_ui_show(void)
     // Honest empty state — no fake miners/data. Ingest is a stubbed seam
     // (TODO: bb_sub_udp), so the fleet model is always empty at this point.
     bb_display_draw_text(20, 20, "brood", NULL, COLOR_AMBER, COLOR_BLACK);
-    bb_display_draw_text(20, 90, "0 miners online", NULL, COLOR_GRAY, COLOR_BLACK);
-
-    // TODO: device IP / wifi status placeholder — wifi bring-up is out of
-    // scope for this scaffold (main.c does not init bb_wifi yet).
-    bb_display_draw_text(20, 120, "wifi: not configured", NULL, COLOR_GRAY, COLOR_BLACK);
 
     bb_display_flush();
     s_shown = true;
