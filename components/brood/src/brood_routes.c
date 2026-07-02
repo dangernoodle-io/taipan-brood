@@ -10,17 +10,30 @@
 
 static const char *TAG = "brood_routes";
 
+// Snapshot scratch buffer for fleet_get_handler. BROOD_ROSTER_CAP entries of
+// brood_peer_t is 5+ KB (see brood_ui.c's identical rationale for
+// draw_roster's buffer) — far too large for a stack local against
+// CONFIG_BB_HTTP_TASK_STACK_SIZE (6144 B default; this one array alone would
+// consume ~83% of it, leaving no headroom for the bb_http/bb_json call
+// chain). esp_http_server runs a single httpd worker task (no per-connection
+// task pool), so this handler is never re-entered concurrently with itself —
+// a static buffer is safe. Mirrors bb_mdns.c's s_dispatch_item pattern
+// (heap-off-stack for an oversized snapshot).
+static brood_peer_t s_fleet_peers[BROOD_ROSTER_CAP];
+
 static bb_err_t fleet_get_handler(bb_http_request_t *req)
 {
-    brood_peer_t peers[BROOD_ROSTER_CAP];
-    size_t count = brood_roster_snapshot(peers, BROOD_ROSTER_CAP);
+    // Roster mutex is held only inside brood_roster_snapshot() to copy into
+    // s_fleet_peers; it is released before any JSON serialization or HTTP
+    // send happens below, so the mutex is never held across a blocking call.
+    size_t count = brood_roster_snapshot(s_fleet_peers, BROOD_ROSTER_CAP);
 
     bb_http_json_stream_t stream;
     bb_err_t rc = bb_http_resp_json_arr_begin(req, &stream);
     if (rc != BB_OK) return rc;
 
     for (size_t i = 0; i < count; i++) {
-        const brood_peer_t *p = &peers[i];
+        const brood_peer_t *p = &s_fleet_peers[i];
         bb_json_t item = bb_json_obj_new();
         if (!item) continue;  // OOM: skip entry, don't abort the whole stream
         const char *host = p->id.hostname[0] ? p->id.hostname : p->id.instance_name;
