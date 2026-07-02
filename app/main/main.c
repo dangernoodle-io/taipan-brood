@@ -2,6 +2,8 @@
 
 #include "bb_display.h"
 #include "bb_log.h"
+#include "bb_ota_validator.h"
+#include "bb_registry.h"
 #include "brood.h"
 
 static const char *TAG = "brood_app";
@@ -9,7 +11,22 @@ static const char *TAG = "brood_app";
 void app_main(void)
 {
     ESP_ERROR_CHECK(nvs_flash_init());
+
+    // EARLY tier: bb_nv (NVS config layer) + bb_wifi STA autoinit from
+    // stored creds (bb_cfg/wifi_ssid, bb_cfg/wifi_pass).
+    ESP_ERROR_CHECK(bb_registry_init_early());
+
     ESP_ERROR_CHECK(bb_display_init());
+
+    // Regular tier: starts httpd and registers routes (OTA push, OTA
+    // mark-valid, wifi, mdns, ...).
+    ESP_ERROR_CHECK(bb_registry_init());
+
+    // Confirm this image booted OK; cancels the bootloader rollback timer.
+    bb_err_t ota_rc = bb_ota_mark_valid("boot ok");
+    if (ota_rc != BB_OK && ota_rc != BB_ERR_INVALID_STATE) {
+        bb_log_w(TAG, "bb_ota_mark_valid failed: %d", (int)ota_rc);
+    }
 
     bb_err_t rc = brood_service_start();
     if (rc != BB_OK) {
