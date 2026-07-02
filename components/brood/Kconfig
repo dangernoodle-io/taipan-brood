@@ -1,0 +1,10 @@
+menu "brood"
+
+config BROOD_STALE_MS
+    int "Fleet staleness window (ms)"
+    default 30000
+    help
+        A fleet snapshot is considered stale if no ingest frame has updated
+        it within this many milliseconds. See brood_fleet_is_stale().
+
+endmenu

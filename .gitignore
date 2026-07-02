@@ -1,0 +1,12 @@
+.pio/
+.pioenvs/
+.piolibdeps/
+build/
+managed_components/
+dependencies.lock
+sdkconfig.*
+!sdkconfig.defaults
+compile_commands.json
+.code-graph/
+.DS_Store
+build.log
