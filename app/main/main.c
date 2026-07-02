@@ -3,6 +3,7 @@
 #include "bb_display.h"
 #include "bb_log.h"
 #include "bb_mdns.h"
+#include "bb_net_health.h"
 #include "bb_nv.h"
 #include "bb_ota_validator.h"
 #include "bb_init.h"
@@ -46,8 +47,17 @@ void app_main(void)
         bb_log_w(TAG, "bb_display_set_mirror failed: %d", (int)mirror_rc);
     }
 
+    // Register the /api/health "net" section before the HTTP server starts
+    // (bb_init_init() autostarts it) — the health section table is frozen
+    // once the server is up.
+    bb_net_health_register_health();
+
     // Regular tier: starts httpd and registers routes (OTA push, OTA
-    // mark-valid, wifi, mdns, ...).
+    // mark-valid, wifi, mdns, ...). bb_net_health's evaluator autostarts at
+    // PRE_HTTP (CONFIG_BB_NET_HEALTH_AUTOSTART=y default), delivering the
+    // net_state heartbeat and /api/diag/net (route auto-registered, reads
+    // the evaluator's cache) without needing bb_net_health_attach_sse() —
+    // brood doesn't consume the "net.health" SSE stream, so it's dropped.
     ESP_ERROR_CHECK(bb_init_init());
 
     // Confirm this image booted OK; cancels the bootloader rollback timer.

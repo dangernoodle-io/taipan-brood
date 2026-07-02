@@ -38,6 +38,14 @@ CONFIG_BB_DIAG_PANIC_COREDUMP=y
 # bb_ota_push and bb_ota_validator autoregister regardless of this choice.
 CONFIG_BB_OTA_STRATEGY_NONE=y
 
+# bb_event's global topic registry (default cap 8) is exhausted by brood's
+# existing topics (build, log, diag.boot, update.available, plus bb_cache-
+# backed telemetry sources wifi/meta/info) before net.health can register —
+# bb_net_health_attach_sse's bb_event_topic_register call silently fails
+# ("bb_event: topic registry full: 8/8") and the evaluator never publishes.
+# Raise the cap with headroom for future satellites.
+CONFIG_BB_EVENT_MAX_TOPICS=16
+
 # ILI9341 SPI display driver options (see components/bb_display_ili9341/Kconfig).
 # Kconfig values: 2 = SPI2_HOST (HSPI, GPIO 13/12/14) — the CYD wires the LCD
 # to HSPI.

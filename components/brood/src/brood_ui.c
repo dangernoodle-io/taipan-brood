@@ -71,7 +71,7 @@ bb_err_t brood_ui_show(void)
     draw_roster();
     bb_display_flush();
     s_shown = true;
-    bb_log_i(TAG, "shown");
+    bb_log_d(TAG, "shown");
     return BB_OK;
 }
 
