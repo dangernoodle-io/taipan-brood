@@ -15,7 +15,10 @@
 
 static const char *TAG = "brood_core";
 
-#define BROOD_SERVICE_TASK_STACK 3072
+// Must cover brood_ui_show()'s display render path (bb_display_clear /
+// draw_text / flush) — confirmed via serial backtrace: a stack overflow
+// in task brood_svc was hit on the first roster-dirty redraw at 3072B.
+#define BROOD_SERVICE_TASK_STACK 8192
 #define BROOD_SERVICE_TASK_PRIO  2
 // Poll cadence for the roster-dirty flag — the mDNS callback context marks
 // dirty and returns immediately; this task is where the redraw actually runs.
