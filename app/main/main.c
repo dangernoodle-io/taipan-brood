@@ -33,9 +33,14 @@ void app_main(void)
 
     ESP_ERROR_CHECK(bb_display_init());
 
-    bb_err_t rot_rc = bb_display_set_rotation(180);
+    bb_err_t rot_rc = bb_display_set_rotation(90);        // swap_xy=true landscape
     if (rot_rc != BB_OK) {
         bb_log_w(TAG, "bb_display_set_rotation failed: %d", (int)rot_rc);
+    }
+
+    bb_err_t mirror_rc = bb_display_set_mirror(false, false);  // -> swap_xy=T, mirror_x=F, mirror_y=F (correct for this CYD mounting)
+    if (mirror_rc != BB_OK) {
+        bb_log_w(TAG, "bb_display_set_mirror failed: %d", (int)mirror_rc);
     }
 
     // Regular tier: starts httpd and registers routes (OTA push, OTA
