@@ -28,24 +28,42 @@ static bb_err_t fleet_get_handler(bb_http_request_t *req)
     // send happens below, so the mutex is never held across a blocking call.
     size_t count = brood_roster_snapshot(s_fleet_peers, BROOD_ROSTER_CAP);
 
-    bb_http_json_stream_t stream;
-    bb_err_t rc = bb_http_resp_json_arr_begin(req, &stream);
-    if (rc != BB_OK) return rc;
+    // Single-shot response: build the whole array in one bb_json tree,
+    // serialize once, and send it with one bb_http_resp_sendstr() call.
+    // Mirrors bb_diag's boot_get_handler (components/bb_diag) shape,
+    // generalized from object to array. Every path below reaches a send
+    // call — a build/serialize failure still emits a valid (possibly empty)
+    // array instead of leaving the httpd worker holding the connection open.
+    bb_err_t type_err = bb_http_resp_set_type(req, "application/json");
+    if (type_err != BB_OK) return type_err;
+
+    bb_json_t arr = bb_json_arr_new();
+    if (!arr) {
+        return bb_http_resp_sendstr(req, "[]");
+    }
 
     for (size_t i = 0; i < count; i++) {
         const brood_peer_t *p = &s_fleet_peers[i];
         bb_json_t item = bb_json_obj_new();
-        if (!item) continue;  // OOM: skip entry, don't abort the whole stream
+        if (!item) continue;  // OOM: skip entry, don't abort the whole array
         const char *host = p->id.hostname[0] ? p->id.hostname : p->id.instance_name;
         bb_json_obj_set_string(item, "hostname", host);
         bb_json_obj_set_string(item, "board", p->board);
         bb_json_obj_set_string(item, "version", p->version);
         bb_json_obj_set_string(item, "state", p->state);
         bb_json_obj_set_number(item, "last_seen_ms", (double)p->last_seen_ms);
-        bb_http_resp_json_arr_emit(&stream, item);
-        bb_json_free(item);
+        bb_json_arr_append_obj(arr, item);  // transfers ownership of item
     }
-    return bb_http_resp_json_arr_end(&stream);
+
+    char *json_str = bb_json_serialize(arr);
+    bb_json_free(arr);
+    if (!json_str) {
+        return bb_http_resp_sendstr(req, "[]");
+    }
+
+    bb_err_t err = bb_http_resp_sendstr(req, json_str);
+    bb_json_free_str(json_str);
+    return err;
 }
 
 static const bb_route_response_t s_fleet_get_responses[] = {
