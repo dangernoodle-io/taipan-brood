@@ -1,0 +1,20 @@
+# brood standalone CYD firmware — classic ESP32, 4 MB flash, single factory app
+# (no OTA yet). Mirrors TaipanMiner's esp32-wroom32-cyd delta where relevant.
+CONFIG_IDF_TARGET="esp32"
+CONFIG_IDF_TARGET_ESP32=y
+CONFIG_ESP32_DEFAULT_CPU_FREQ_240=y
+
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# ILI9341 SPI display driver options (see components/bb_display_ili9341/Kconfig).
+# Kconfig values: 2 = SPI2_HOST (HSPI, GPIO 13/12/14) — the CYD wires the LCD
+# to HSPI.
+CONFIG_BB_DISPLAY_ILI9341_SPI_HOST=2
+CONFIG_BB_DISPLAY_ILI9341_PIXEL_CLK_HZ=40000000
+# Backlight is active-HIGH on the CYD (BL=21, HIGH=on).
+# CONFIG_BB_DISPLAY_ILI9341_BL_ACTIVE_LOW is not set
+# This CYD's LCD MISO/SDO is not wired (write-only panel) — RDDID probe would
+# read zeros. Skip it; the panel is committed at build time (TA-417).
+CONFIG_BB_DISPLAY_ILI9341_SKIP_PROBE=y
