@@ -5,7 +5,7 @@ See breadboard scripts/bbtool/README.md."""
 Import("env")  # PlatformIO SCons pre-script
 import os, sys, subprocess
 
-VERSION = "12de73dc0bf50079987ced1ad1dec0de4aec96e4"  # pinned at bb 12de73d — bb_net_health autostart (B1-509)
+VERSION = "523b9a7b541aa43780f823ede13e0afc4867a3e2"  # pinned at bb 523b9a7 — post-#694 main tip
 REPO = "https://github.com/dangernoodle-io/breadboard.git"
 DEST = os.path.join(env.subst("$PROJECT_DIR"), ".breadboard")
 LOCAL = os.environ.get("BREADBOARD_LOCAL")

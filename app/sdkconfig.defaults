@@ -56,3 +56,9 @@ CONFIG_BB_DISPLAY_ILI9341_PIXEL_CLK_HZ=40000000
 # This CYD's LCD MISO/SDO is not wired (write-only panel) — RDDID probe would
 # read zeros. Skip it; the panel is committed at build time (TA-417).
 CONFIG_BB_DISPLAY_ILI9341_SKIP_PROBE=y
+
+# bb_mdns coalescing batch size: this is a no-PSRAM board (classic WROOM-32),
+# so drop from the SPIRAM-oriented default (16) to 4 to keep the batch array
+# and heap-allocated dispatch scratch item within internal heap budget
+# (bb_mdns Kconfig help, components/bb_mdns/Kconfig).
+CONFIG_BB_MDNS_BATCH_MAX=4
